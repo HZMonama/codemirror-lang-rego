@@ -1,4 +1,4 @@
-import { parser } from "./syntax.grammar.ts";
+import { parser } from "./syntax.grammar";
 import {
   LRLanguage,
   LanguageSupport,
@@ -16,7 +16,7 @@ import {
 } from "@codemirror/autocomplete";
 import { Extension, StateField, StateEffect, Facet } from "@codemirror/state";
 import { hoverTooltip, Tooltip } from "@codemirror/view";
-import { regoHighlighting } from "./highlight.ts";
+import { regoHighlighting } from "./highlight";
 import capabilities from "./capabilities.json";
 
 // ============================================================================

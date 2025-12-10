@@ -4,13 +4,14 @@
   "description": "Rego language support for CodeMirror 6",
   "author": "Maynframe",
   "license": "MIT",
+  "type": "module",
   "repository": {
     "type": "git",
-    "url": "https://github.com/yourusername/codemirror-lang-rego"
+    "url": "https://github.com/HZMonama/codemirror-lang-rego"
   },
-  "homepage": "https://github.com/yourusername/codemirror-lang-rego#readme",
+  "homepage": "https://github.com/HZMonama/codemirror-lang-rego#readme",
   "bugs": {
-    "url": "https://github.com/yourusername/codemirror-lang-rego/issues"
+    "url": "https://github.com/HZMonama/codemirror-lang-rego/issues"
   },
   "keywords": [
     "codemirror",
@@ -58,6 +59,7 @@
     "@lezer/generator": "^1.8.0",
     "@lezer/highlight": "^1.2.0",
     "@lezer/lr": "^1.4.0",
+    "@rollup/plugin-json": "^6.1.0",
     "@rollup/plugin-typescript": "^11.1.0",
     "@types/node": "^20.0.0",
     "mocha": "^11.7.5",

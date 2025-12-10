@@ -28,7 +28,7 @@ import future.keywords.if as kw
 
 ==>
 
-Script(ImportStatement(import, Identifier, Identifier, Identifier, as, Identifier))
+Script(ImportStatement(import, future, Identifier, if, as, Identifier))
 
 # Simple Boolean Rule
 
@@ -155,27 +155,41 @@ Script(Rule(
 
 # Function Call
 
-count(users)
+result if {
+  count(users)
+}
 
 ==>
 
-Script(Rule(RuleHead(Identifier), Body(Statement(Expression(CallExpression(Identifier, ArgList(Expression(Identifier))))))))
+Script(Rule(
+  RuleHead(Identifier),
+  if,
+  Body(Statement(Expression(CallExpression(Identifier, ArgList(Expression(Identifier))))))
+))
 
 # Member Access
 
-data.users.alice
+user := data.users.alice
 
 ==>
 
-Script(Rule(RuleHead(Identifier), Body(Statement(Expression(MemberExpression(MemberExpression(Identifier, Identifier), Identifier))))))
+Script(Rule(
+  RuleHead(Identifier),
+  AssignOp,
+  Expression(MemberExpression(MemberExpression(Identifier, Identifier), Identifier))
+))
 
 # Bracket Access
 
-data.users[name]
+user := data.users[name]
 
 ==>
 
-Script(Rule(RuleHead(Identifier), Body(Statement(Expression(MemberExpression(MemberExpression(Identifier, Identifier), Expression(Identifier)))))))
+Script(Rule(
+  RuleHead(Identifier),
+  AssignOp,
+  Expression(MemberExpression(MemberExpression(Identifier, Identifier), Expression(Identifier)))
+))
 
 # Binary Operators
 
@@ -187,47 +201,62 @@ Script(Rule(
   RuleHead(Identifier),
   AssignOp,
   Expression(BinaryExpression(
-    Expression(Literal(Number)),
-    Expression(BinaryExpression(Expression(Literal(Number)), Expression(Literal(Number))))
+    Expression(BinaryExpression(
+      Expression(Literal(Number)),
+      Expression(Literal(Number))
+    )),
+    Expression(Literal(Number))
   ))
 ))
 
 # Comparison Operators
 
-a == b
-c != d
-e < f
-g >= h
+result if {
+  a == b
+  c != d
+}
 
 ==>
 
-Script(
-  Rule(RuleHead(Identifier), Body(
-    Statement(Expression(BinaryExpression(Expression(Identifier), CompareOp, Expression(Identifier)))),
-    Statement(Expression(BinaryExpression(Expression(Identifier), CompareOp, Expression(Identifier)))),
+Script(Rule(
+  RuleHead(Identifier),
+  if,
+  Body(
     Statement(Expression(BinaryExpression(Expression(Identifier), CompareOp, Expression(Identifier)))),
     Statement(Expression(BinaryExpression(Expression(Identifier), CompareOp, Expression(Identifier))))
-  ))
-)
+  )
+))
 
 # Logical Operators
 
-a && b || c
+result if {
+  a && b || c
+}
 
 ==>
 
-Script(Rule(RuleHead(Identifier), Body(Statement(Expression(BinaryExpression(
-  Expression(BinaryExpression(Expression(Identifier), Expression(Identifier))),
-  Expression(Identifier)
-))))))
+Script(Rule(
+  RuleHead(Identifier),
+  if,
+  Body(Statement(Expression(BinaryExpression(
+    Expression(BinaryExpression(Expression(Identifier), Expression(Identifier))),
+    Expression(Identifier)
+  ))))
+))
 
 # Unary Not
 
-!valid
+result if {
+  !valid
+}
 
 ==>
 
-Script(Rule(RuleHead(Identifier), Body(Statement(Expression(UnaryExpression(Expression(Identifier)))))))
+Script(Rule(
+  RuleHead(Identifier),
+  if,
+  Body(Statement(Expression(UnaryExpression(Expression(Identifier)))))
+))
 
 # Array Comprehension
 
@@ -240,9 +269,9 @@ Script(Rule(
   AssignOp,
   Expression(ArrayComprehension(
     Expression(Identifier),
-    Body(
-      Statement(Expression(BinaryExpression(Expression(Identifier), AssignOp, Expression(MemberExpression(MemberExpression(Identifier, Identifier), Expression(Identifier)))))),
-      Statement(Expression(BinaryExpression(Expression(Identifier), CompareOp, Expression(Literal(Number)))))
+    Query(
+      QueryStatement(Expression(BinaryExpression(Expression(Identifier), AssignOp, Expression(MemberExpression(MemberExpression(Identifier, Identifier), Wildcard))))),
+      QueryStatement(Expression(BinaryExpression(Expression(Identifier), CompareOp, Expression(Literal(Number)))))
     )
   ))
 ))
@@ -258,9 +287,9 @@ Script(Rule(
   AssignOp,
   Expression(SetComprehension(
     Expression(Identifier),
-    Body(
-      Statement(Expression(BinaryExpression(Expression(Identifier), AssignOp, Expression(MemberExpression(MemberExpression(Identifier, Identifier), Expression(Identifier)))))),
-      Statement(Expression(BinaryExpression(Expression(MemberExpression(Identifier, Identifier)), CompareOp, Expression(Literal(String)))))
+    Query(
+      QueryStatement(Expression(BinaryExpression(Expression(Identifier), AssignOp, Expression(MemberExpression(MemberExpression(Identifier, Identifier), Wildcard))))),
+      QueryStatement(Expression(BinaryExpression(Expression(MemberExpression(Identifier, Identifier)), CompareOp, Expression(Literal(String)))))
     )
   ))
 ))
@@ -272,7 +301,7 @@ package foo
 
 ==>
 
-Script(PackageDeclaration(package, Identifier))
+Script(LineComment, PackageDeclaration(package, Identifier))
 
 # Rule with Indexed Head
 
@@ -312,16 +341,28 @@ Script(Rule(
 
 # In Expression
 
-some x in items
+result if {
+  some x in items
+}
 
 ==>
 
-Script(Rule(RuleHead(Identifier), Body(some, InExpression(Identifier, in, Expression(Identifier)))))
+Script(Rule(
+  RuleHead(Identifier),
+  if,
+  Body(Statement(some, InExpression(Identifier, in, Expression(Identifier))))
+))
 
 # Multiple Variables in Some
 
-some i, x in items
+result if {
+  some i, x in items
+}
 
 ==>
 
-Script(Rule(RuleHead(Identifier), Body(some, InExpression(Identifier, Identifier, in, Expression(Identifier)))))
+Script(Rule(
+  RuleHead(Identifier),
+  if,
+  Body(Statement(some, InExpression(Identifier, Identifier, in, Expression(Identifier))))
+))

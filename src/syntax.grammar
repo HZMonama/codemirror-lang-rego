@@ -19,8 +19,9 @@ PackageDeclaration {
 
 // Import statement brings external data or policies into scope
 // Example: import data.users as users
+// Note: path segments can include reserved words like 'if', 'as' etc.
 ImportStatement {
-  kw<"import"> Identifier ("." Identifier)* (kw<"as"> Identifier)?
+  kw<"import"> (Identifier | kw<"future"> | kw<"if"> | kw<"as"> | kw<"in"> | kw<"contains"> | kw<"every"> | kw<"some">) ("." (Identifier | kw<"future"> | kw<"if"> | kw<"as"> | kw<"in"> | kw<"contains"> | kw<"every"> | kw<"some">))* (kw<"as"> Identifier)?
 }
 
 // Rule structure: head followed by optional body/conditions
@@ -29,28 +30,40 @@ Rule {
   RuleHead
   (
     kw<"if"> Body |
-    kw<"else"> Body |
-    AssignOp Expression |
+    kw<"else"> (AssignOp Expression)? (kw<"if">)? Body |
+    AssignOp Expression (kw<"if"> Body)? |
     kw<"contains"> Expression (kw<"if"> Body)? |
     Body
   )?
 }
 
 // Rule head: defines the rule name and optional arguments or keys
-// Examples: allow, users[name], get_user(id)
+// Examples: allow, users[name], get_user(id), data.users[_]
 RuleHead {
-  Identifier (
+  Identifier ("." Identifier)* (
     ArgList |
-    "[" (Identifier | String | Number | Var) "]"
+    "[" (Identifier | String | Number | Var | Wildcard) "]"
   )*
 }
 
 // Rule body: block of statements that define conditions
-// Requires at least two statements OR a quantified statement to be unambiguous
+// Can have one or more statements
 Body {
-  "{" Statement Statement+ "}" |
-  "{" (kw<"some"> | kw<"every">) (Identifier ("," Identifier)* | InExpression) (kw<"with"> Expression (kw<"as"> Expression)?)* ";"? "}" |
-  "{" kw<"not"> Expression (kw<"with"> Expression (kw<"as"> Expression)?)* ";"? "}"
+  "{" Statement+ "}"
+}
+
+// Query: used in comprehensions, statements separated by ; without curly braces
+Query {
+  QueryStatement (";" QueryStatement)*
+}
+
+// Query statement: similar to Statement but without trailing semicolon
+QueryStatement {
+  (
+    (kw<"some"> | kw<"every">) (Identifier ("," Identifier)* | InExpression) |
+    kw<"not">? Expression
+  )
+  (kw<"with"> Expression (kw<"as"> Expression)?)*
 }
 
 // Statement types: quantifiers (some/every), negation, expressions with optional 'with' mocking
@@ -93,9 +106,9 @@ CallExpression {
 }
 
 // Member access for navigating nested structures
-// Example: data.users.alice
+// Example: data.users.alice, data.users[_]
 MemberExpression {
-  (Identifier | Var | CallExpression | MemberExpression) !member ("." Identifier | "[" Expression "]")
+  (Identifier | Var | CallExpression | MemberExpression) !member ("." Identifier | "[" (Expression | Wildcard) "]")
 }
 
 // Function argument list
@@ -116,27 +129,28 @@ Array { "[" commaSep<Expression> "]" }
 // Set literal - single expression in braces
 // Example: {1, 2, 3}
 // Empty set must use set() constructor
+// Note: single-element set {x} must be distinguished from comprehension {x | ...}
 Set { 
   kw<"set"> "(" ")" | 
-  "{" Expression ("," Expression)* ","? "}"
+  "{" Expression "," Expression ("," Expression)* ","? "}" |
+  "{" Expression ","? "}"
 }
 
 // Array comprehension: generate arrays from expressions
 // Example: [x | x := numbers[_]; x > 5]
-// Higher precedence makes this preferred over BinaryExpression
 ArrayComprehension { 
-  "[" Expression !comprehension "|" Body "]" 
+  "[" Expression "|" Query "]" 
 }
 
 // Set comprehension: generate sets from expressions
-// Higher precedence makes this preferred over Set
+// Uses GLR to handle ambiguity with single-element Set
 SetComprehension { 
-  "{" Expression !comprehension "|" Body "}" 
+  "{" Expression "|" Query "}" 
 }
 
 // Object comprehension: generate objects from key-value expressions
 ObjectComprehension { 
-  "{" ObjectItem !comprehension "|" Body "}" 
+  "{" ObjectItem !comprehension "|" Query "}" 
 }
 
 // Unary operations: logical NOT and arithmetic negation
@@ -145,12 +159,12 @@ UnaryExpression {
 }
 
 // Binary operations with precedence levels
-// Using "|" directly instead of bitwiseOr token to avoid overlap
-// Lower precedence makes comprehension preferred when ambiguous
+// Note: bitwise OR (|) is not included here as it conflicts with comprehension separator
+// Rego uses | for set union but this is rare; comprehensions are more common
 BinaryExpression {
-  Expression !mult (times | divide) Expression |
+  Expression !mult (times | divide | mod) Expression |
   Expression !add (plus | minus) Expression |
-  Expression !bitwise (bitwiseAnd | "|") Expression |
+  Expression !bitwise bitwiseAnd Expression |
   Expression !compare CompareOp Expression |
   Expression !logic (logicAnd | logicOr) Expression |
   Expression !assign AssignOp Expression | 
@@ -206,11 +220,19 @@ commaSep<content> {
 
 // Token definitions
 @tokens {
-  // Identifiers: start with letter or underscore
-  Identifier { $[a-zA-Z_] $[a-zA-Z0-9_]* }
+  // Identifiers: start with letter or underscore followed by more chars
+  // Note: lone underscore matches Wildcard, not Identifier (due to @precedence below)
+  Identifier { $[a-zA-Z] $[a-zA-Z0-9_]* | "_" $[a-zA-Z0-9_]+ }
+  
+  // Wildcard: anonymous variable for iteration (just underscore)
+  Wildcard { "_" }
   
   // Variables: prefixed with $
   Var { "$" $[a-zA-Z0-9_]* }
+  
+  // Token precedence: Identifier wins over Wildcard for longer matches like _foo
+  // but Wildcard wins for just "_"
+  @precedence { Identifier, Wildcard }
   
   // Numbers: integers and floats with optional scientific notation
   Number { 
@@ -250,6 +272,7 @@ commaSep<content> {
   minus { "-" }
   times { "*" }
   divide { "/" }
+  mod { "%" }
   
   // Bitwise AND only (pipe "|" is defined above as punctuation)
   bitwiseAnd { "&" }

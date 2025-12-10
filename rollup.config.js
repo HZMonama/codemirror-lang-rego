@@ -1,4 +1,5 @@
 import typescript from '@rollup/plugin-typescript';
+import json from '@rollup/plugin-json';
 
 export default [
   // ESM build
@@ -18,10 +19,10 @@ export default [
       '@lezer/lr',
     ],
     plugins: [
+      json(),
       typescript({
-        tsconfig: false,
         compilerOptions: {
-          declaration: true,
+          outDir: 'dist',
           declarationDir: 'dist',
         },
       }),
@@ -34,6 +35,7 @@ export default [
       file: 'dist/index.cjs',
       format: 'cjs',
       sourcemap: true,
+      exports: 'named',
     },
     external: [
       '@codemirror/autocomplete',
@@ -44,10 +46,12 @@ export default [
       '@lezer/lr',
     ],
     plugins: [
+      json(),
       typescript({
-        tsconfig: false,
         compilerOptions: {
           declaration: false,
+          declarationMap: false,
+          outDir: 'dist',
         },
       }),
     ],
