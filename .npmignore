@@ -1,0 +1,8 @@
+src/
+test/
+.git/
+.github/
+rollup.config.js
+tsconfig.json
+*.map
+.DS_Store
